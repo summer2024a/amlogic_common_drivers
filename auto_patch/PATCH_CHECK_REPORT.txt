@@ -1,0 +1,18 @@
+Generated: 2026-05-19T19:04:22+08:00
+Kernel: /work/amlogic/code/linux-amlogic/linux-amlogic
+Patches: /work/amlogic/code/linux-amlogic/common_drivers/auto_patch/common14-5.15
+Total=102 Applied=90 Missing=12
+
+=== MISSING ===
+tools/prebuilts#asuite#0001-tools-rename-Android.bp-to-Android_bp-1-1.patch
+tools/tools#mkbootimg#0001-tool-bring-up-androidu-with-common14-5.15-5-5.patch
+tools/build#kernel#0002-bazel-support-use-bazel-tool-to-build-1-1.patch
+tools/kernel#configs#0001-tool-bring-up-androidu-with-common14-5.15-1-5.patch
+tools/build#kernel#0001-moddep-ignore-unknown-symbol-error-1-1.patch
+tools/build#kernel#0004-kernel-enabled-zstd-target-1-1.patch
+tools/prebuilts#tradefed#0001-tools-rename-Android.bp-to-Android_bp-1-1.patch
+tools/prebuilts#build-tools#0001-tool-bring-up-androidu-with-common14-5.15-3-5.patch
+tools/build#kernel#0003-Revert-Remove-build.sh.patch
+tools/prebuilts#clang#host#linux-x86#0001-tool-bring-up-androidu-with-common14-5.15-4-5.patch
+tools/kernel#tests#0001-tool-bring-up-androidu-with-common14-5.15-2-5.patch
+tools/build#kernel#0002-Revert-Remove-build_abi.sh.patch

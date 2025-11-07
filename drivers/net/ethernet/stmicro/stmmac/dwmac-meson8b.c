@@ -33,6 +33,16 @@
 #include <linux/amlogic/aml_phy_debug.h>
 #endif
 
+/* NFS/early boot: eth built-in while AMLOGIC_PM may stay a module */
+#if IS_MODULE(CONFIG_AMLOGIC_PM)
+static inline unsigned int dwmac_get_resume_method(void) { return 0; }
+#else
+static inline unsigned int dwmac_get_resume_method(void)
+{
+	return get_resume_method();
+}
+#endif
+
 #define PRG_ETH0			0x0
 
 #define PRG_ETH0_RGMII_MODE		BIT(0)
@@ -495,6 +505,8 @@ static int meson8b_dwmac_probe(struct platform_device *pdev)
 	struct plat_stmmacenet_data *plat_dat;
 	struct stmmac_resources stmmac_res;
 	struct meson8b_dwmac *dwmac;
+
+	dev_info(&pdev->dev, "meson8b dwmac probe\n");
 #if IS_ENABLED(CONFIG_AMLOGIC_ETH_PRIVE)
 #ifdef CONFIG_PM_SLEEP
 	struct input_dev *input_dev;
@@ -795,7 +807,7 @@ static int meson8b_resume(struct device *dev)
 	if ((wol_switch_from_user) && (without_reset)) {
 		ret = stmmac_resume(dev);
 
-		if (get_resume_method() == ETH_PHY_WAKEUP  && !mdns_switch_from_user) {
+		if (dwmac_get_resume_method() == ETH_PHY_WAKEUP  && !mdns_switch_from_user) {
 			pr_info("evan---wol rx--KEY_POWER\n");
 			input_event(dwmac->input_dev,
 				EV_KEY, KEY_POWER, 1);
@@ -827,7 +839,7 @@ static int meson8b_resume(struct device *dev)
 	}
 
 	if (support_gpio_wol) {
-		if (get_resume_method() == ETH_PHY_GPIO && !exphy_mdns_wkup) {
+		if (dwmac_get_resume_method() == ETH_PHY_GPIO && !exphy_mdns_wkup) {
 			pr_info("wzh gpio wol rx--KEY_POWER\n");
 			input_event(dwmac->input_dev,
 				EV_KEY, KEY_POWER, 1);

@@ -75,8 +75,8 @@ struct g12a_mdio_mux {
 	void *mux_handle;
 	struct clk *pclk;
 	struct clk *pll;
-#if IS_ENABLED(CONFIG_AMLOGIC_ETH_PRIVE)
 	struct device *dev;
+#if IS_ENABLED(CONFIG_AMLOGIC_ETH_PRIVE)
 	struct clk *ethrmii;
 #endif
 };
@@ -240,15 +240,18 @@ static int g12a_enable_internal_mdio(struct g12a_mdio_mux *priv)
 {
 	u32 value;
 	int ret;
+	struct device_node *np = priv->dev->of_node;
+#if IS_ENABLED(CONFIG_AMLOGIC_ETH_PRIVE)
+	unsigned int phy_mode = 0;
+#endif
+	unsigned int led_setting = 0;
 #if IS_ENABLED(CONFIG_AMLOGIC_ETH_PRIVE)
 	void __iomem *tx_amp_src = NULL;
-	struct device_node *np = priv->dev->of_node;
 	unsigned int tx_amp_addr = 0;
 	unsigned int st_mode = 0;
 	unsigned int rx_R = 0;
 	unsigned int tx_R = 0;
 	unsigned int efuse_get_tmp = 0;
-	unsigned int led_setting = 0;
 	if (of_property_read_u32(np, "tx_amp_src", &tx_amp_addr) != 0)
 		pr_info("no amp setting\n");
 
@@ -411,8 +414,6 @@ static int g12a_enable_internal_mdio(struct g12a_mdio_mux *priv)
 	       priv->regs + ETH_PHY_CNTL2);
 	value |= PHY_CNTL1_PHY_ENB;
 	value |= led_setting;
-	if (phy_mode == 5)
-		value |= 0x200000;
 	writel(value, priv->regs + ETH_PHY_CNTL1);
 	/* The phy needs a bit of time to power up */
 	mdelay(10);
@@ -562,6 +563,8 @@ static int g12a_mdio_mux_probe(struct platform_device *pdev)
 	struct device *dev = &pdev->dev;
 	struct g12a_mdio_mux *priv;
 	int ret;
+
+	dev_info(dev, "g12a mdio mux probe\n");
 #if IS_ENABLED(CONFIG_AMLOGIC_ETH_PRIVE)
 	struct device_node *np = dev->of_node;
 #endif
@@ -577,6 +580,7 @@ static int g12a_mdio_mux_probe(struct platform_device *pdev)
 #endif
 #endif
 	platform_set_drvdata(pdev, priv);
+	priv->dev = dev;
 
 	priv->regs = devm_platform_ioremap_resource(pdev, 0);
 	if (IS_ERR(priv->regs))
@@ -597,15 +601,17 @@ static int g12a_mdio_mux_probe(struct platform_device *pdev)
 	}
 
 #if IS_ENABLED(CONFIG_AMLOGIC_ETH_PRIVE)
-	priv->ethrmii = devm_clk_get(dev, "ethrmii");
+	priv->ethrmii = devm_clk_get_optional(dev, "ethrmii");
 	if (IS_ERR(priv->ethrmii)) {
 		ret = PTR_ERR(priv->ethrmii);
-		if (ret != -EPROBE_DEFER)
-			dev_err(dev, "wzh failed to get ethrmii clock\n");
-	} else {
+		return ret;
+	}
+	if (priv->ethrmii) {
 		ret = clk_prepare_enable(priv->ethrmii);
-		if (ret)
+		if (ret) {
 			dev_err(dev, "failed to enable ethrmii clock");
+			return ret;
+		}
 	}
 #endif
 	/* Make sure the device registers are clocked */
@@ -620,14 +626,31 @@ static int g12a_mdio_mux_probe(struct platform_device *pdev)
 	if (ret)
 		goto err;
 
+	/* Power internal ePHY before mdio_mux_init(): child bus PHY scan runs there */
+	if (!IS_ENABLED(CONFIG_AMLOGIC_ETH_PRIVE)) {
+		u32 enet = 0;
+
+		if (of_property_read_u32(dev->of_node, "enet_type", &enet) == 0 &&
+		    enet == 5) {
+			ret = g12a_enable_internal_mdio(priv);
+			if (ret)
+				dev_warn(dev, "internal mdio enable failed: %d\n", ret);
+			else
+				dev_info(dev, "internal mdio enabled (enet_type=%u)\n", enet);
+		}
+	}
+
 	ret = mdio_mux_init(dev, dev->of_node, g12a_mdio_switch_fn,
 			    &priv->mux_handle, dev, NULL);
 	if (ret) {
-		if (ret != -EPROBE_DEFER)
+		if (ret == -EPROBE_DEFER)
+			dev_info(dev, "mdio mux defer (waiting for ethmac mdio): %d\n", ret);
+		else
 			dev_err(dev, "mdio multiplexer init failed: %d", ret);
 		goto err;
 	}
 
+	dev_info(dev, "g12a mdio mux ready\n");
 	return 0;
 
 err:

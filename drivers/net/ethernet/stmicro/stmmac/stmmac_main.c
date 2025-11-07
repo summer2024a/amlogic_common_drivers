@@ -33,6 +33,10 @@
 #include <linux/pinctrl/consumer.h>
 #if IS_ENABLED(CONFIG_AMLOGIC_ETH_PRIVE)
 #include <linux/amlogic/aml_phy_debug.h>
+#else
+/* Built-in stmmac without amlogic-phy-debug: WOL hooks default to off */
+unsigned int wol_switch_from_user __weak;
+unsigned int mdns_switch_from_user __weak;
 #endif
 #ifdef CONFIG_DEBUG_FS
 #include <linux/debugfs.h>

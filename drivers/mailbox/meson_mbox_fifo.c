@@ -480,7 +480,7 @@ static int mbox_fifo_probe(struct platform_device *pdev)
 	int idx0 = 0;
 	int idx1 = 0;
 
-	dev_dbg(dev, "mbox fifo probe\n");
+	dev_info(dev, "s4 mbox fifo probe\n");
 
 	err = mbox_fifo_parse_dt(pdev, &aml_priv);
 	if (err) {

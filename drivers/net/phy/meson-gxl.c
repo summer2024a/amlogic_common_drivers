@@ -8,6 +8,10 @@
 #include <linux/mii.h>
 #include <linux/ethtool.h>
 #include <linux/phy.h>
+#include <linux/smscphy.h>
+
+/* Built-in inphy may link before amlogic-phy-debug; default 0 if absent */
+unsigned int wol_switch_from_user __weak;
 #include <linux/netdevice.h>
 #include <linux/bitfield.h>
 #if IS_ENABLED(CONFIG_AMLOGIC_ETH_PRIVE)
@@ -440,18 +444,23 @@ static struct phy_driver meson_gxl_phy[] = {
 	}, {
 		PHY_ID_MATCH_EXACT(0x01803301),
 		.name		= "Meson G12A Internal PHY",
-		/* PHY_BASIC_FEATURES */
 		.flags		= PHY_IS_INTERNAL,
+#if IS_ENABLED(CONFIG_AMLOGIC_ETH_PRIVE)
 		.soft_reset     = genphy_soft_reset,
+		.config_init	= custom_internal_config,
 		.config_intr	= meson_gxl_config_intr,
 		.handle_interrupt = meson_gxl_handle_interrupt,
-#if IS_ENABLED(CONFIG_AMLOGIC_ETH_PRIVE)
-		.config_init	= custom_internal_config,
 #ifdef CONFIG_PM_SLEEP
 		.suspend        = gxl_suspend,
 		.resume         = gxl_resume,
 #endif
 #else
+		.probe		= smsc_phy_probe,
+		.config_init	= smsc_phy_config_init,
+		.soft_reset     = genphy_soft_reset,
+		.read_status	= lan87xx_read_status,
+		.config_intr	= smsc_phy_config_intr,
+		.handle_interrupt = smsc_phy_handle_interrupt,
 		.suspend        = genphy_suspend,
 		.resume         = genphy_resume,
 #endif

@@ -1633,6 +1633,12 @@ export -f set_default_parameters
 function auto_patch_to_common_dir () {
 	#first auto patch when param parse end
 
+	if [[ -n "${SKIP_AUTO_PATCH}" ]]; then
+		echo "SKIP_AUTO_PATCH is set, skip auto_patch"
+		[[ ${ONLY_PATCH} -eq "1" ]] && exit 0
+		return
+	fi
+
 	if [[ -f ${KERNEL_DIR}/${COMMON_DRIVERS_DIR}/auto_patch/auto_patch.sh ]]; then
         	export PATCH_PARM
 		${KERNEL_DIR}/${COMMON_DRIVERS_DIR}/auto_patch/auto_patch.sh ${FULL_KERNEL_VERSION}

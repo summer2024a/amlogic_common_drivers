@@ -5,6 +5,10 @@
 	model = "Amlogic";
 	coreelec-dt-id = "s4_s905w2_2g";
 
+	aliases {
+		ethernet0 = &ethmac;
+	};
+
 	memory@00000000 {
 		linux,usable-memory = <0x0 0x0 0x0 0x80000000>;
 	};
@@ -40,4 +44,10 @@
 
 &i2c4 {
 	status = "disabled";
+};
+
+/* coreelec_common.dtsi adds external_phy without reg → mdio scan addr 0 fails */
+&ext_mdio {
+	/delete-node/ external_phy;
+	/delete-node/ ethernet-phy@0;
 };

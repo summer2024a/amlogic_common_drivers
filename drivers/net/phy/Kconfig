@@ -2,6 +2,7 @@
 
 config AMLOGIC_INPHY
 	tristate "Amlogic Meson GXL Internal PHY"
+	select SMSC_PHY
 	help
 	  Currently has a driver for the Amlogic Meson GXL Internal PHY
 
