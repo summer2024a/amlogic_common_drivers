@@ -32,6 +32,11 @@
 			default-state = "on";
 		};
 	};
+
+	/* coreelec_s4_common.dtsi disables mbox_devfs; aml_bt needs /dev/ree2aocpu */
+	mbox_devfs {
+		status = "okay";
+	};
 };
 
 &sd_emmc_c {
